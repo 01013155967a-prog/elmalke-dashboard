@@ -3,33 +3,24 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ELMALKE Dashboard</title>
 <style>
 *{box-sizing:border-box}
-body{
-  margin:0;background:#080b14;color:#e8efff;
-  font-family:Arial,sans-serif;padding:22px
-}
+body{margin:0;background:#080b14;color:#e8efff;font-family:Arial;padding:22px}
 header{text-align:center;padding:25px 0}
-h1{font-size:48px;letter-spacing:7px;color:#8585ff;margin:5px}
+h1{font-size:48px;letter-spacing:7px;color:#8585ff}
 header p{color:#35df91;letter-spacing:3px}
-.card{
-  background:#111a2b;border:1px solid #283752;
-  border-radius:14px;padding:18px;margin:15px 0
-}
+.card{background:#111a2b;border:1px solid #283752;border-radius:14px;padding:20px;margin:18px 0}
 h2{color:#8585ff}
-button{
-  background:#5555dc;color:white;border:0;
-  border-radius:9px;padding:13px 18px;
-  font-size:15px;cursor:pointer
-}
-input{padding:12px;border-radius:8px;border:1px solid #555;width:100%;margin:10px 0}
-.muted{color:#aab7ce;font-size:13px}
-.device{border-top:1px solid #283752;padding:12px 0}
+input{width:100%;padding:14px;margin:10px 0;border-radius:8px;border:0}
+button{background:#5555dc;color:white;border:0;border-radius:9px;padding:14px;font-size:16px}
+.muted{color:#aab7ce}
+.device{padding:12px;border-bottom:1px solid #283752}
 </style>
 </head>
 <body>
+
 <header>
 <h1>ELMALKE</h1>
 <p>DEVICE CONNECT</p>
@@ -37,57 +28,78 @@ input{padding:12px;border-radius:8px;border:1px solid #555;width:100%;margin:10p
 
 <div class="card">
 <h2>Device Dashboard</h2>
-<p class="muted">Devices sharing information with your permission.</p>
-<div id="devices">No devices connected yet.</div>
+<p class="muted">Authorized device submissions</p>
+<div id="devices">No submissions displayed yet.</div>
 </div>
 
 <div class="card">
 <h2>Device Information Sharing</h2>
-<p>Enter a display name and choose to share basic browser information.</p>
-<input id="deviceName" placeholder="Device name">
-<label><input type="checkbox" id="consent">
-I agree to share basic browser information.</label>
+<p>Share basic browser information with your consent.</p>
+
+<input id="deviceName" maxlength="50" placeholder="Device name">
+
+<label>
+<input type="checkbox" id="consent" style="width:auto">
+I agree to share basic browser information.
+</label>
+
 <br><br>
 <button onclick="shareInfo()">Share information</button>
 <p id="status" class="muted"></p>
 </div>
 
 <script>
-function shareInfo(){
- const name=document.getElementById('deviceName').value.trim();
- const consent=document.getElementById('consent').checked;
- const status=document.getElementById('status');
+const SUPABASE_URL =
+"https://keljotiehuuymxmpzklx.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_HUz8fPnXnYOEtf8GHrfMxw_pOs8JRGA";
+
+async function shareInfo(){
+
+ const name=document.getElementById("deviceName").value.trim();
+ const consent=document.getElementById("consent").checked;
+ const status=document.getElementById("status");
 
  if(!name || !consent){
-   status.textContent="Enter a name and give consent first.";
-   return;
+  status.textContent="Name and consent are required.";
+  return;
  }
 
- const info={
-   name:name,
-   browser:navigator.userAgent,
-   language:navigator.language,
-   screen:screen.width+" x "+screen.height,
-   timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
-   time:new Date().toLocaleString()
+ const data={
+  device_name:name,
+  browser:navigator.userAgent,
+  language:navigator.language,
+  screen_size:screen.width+" x "+screen.height,
+  timezone:Intl.DateTimeFormat().resolvedOptions().timeZone
  };
 
- document.getElementById('devices').innerHTML=
-   "<div class='device'><b>"+escapeHTML(info.name)+
-   "</b><p class='muted'>"+escapeHTML(info.browser)+
-   "</p><p>Language: "+escapeHTML(info.language)+
-   "</p><p>Screen: "+escapeHTML(info.screen)+
-   "</p><p>Timezone: "+escapeHTML(info.timezone)+
-   "</p><p>Time: "+escapeHTML(info.time)+"</p></div>";
+ status.textContent="Sending information...";
 
- status.textContent="Information displayed in this browser session.";
-}
+ try{
+  const response=await fetch(
+   SUPABASE_URL+"/rest/v1/devices",
+   {
+    method:"POST",
+    headers:{
+     "Content-Type":"application/json",
+     "apikey":SUPABASE_KEY,
+     "Authorization":"Bearer "+SUPABASE_KEY,
+     "Prefer":"return=minimal"
+    },
+    body:JSON.stringify(data)
+   }
+  );
 
-function escapeHTML(s){
- return String(s).replace(/[&<>"']/g,c=>({
- '&':'&amp;','<':'&lt;','>':'&gt;',
- '"':'&quot;',"'":'&#39;'
- }[c]));
+  if(!response.ok){
+   throw new Error("Database request failed: "+response.status);
+  }
+
+  status.textContent="Information submitted successfully.";
+
+ }catch(error){
+  status.textContent="Error: "+error.message;
+ }
 }
 </script>
 </body>
