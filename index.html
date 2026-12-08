@@ -1,22 +1,41 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ELMALKE Dashboard</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080b14;color:#e8efff;font-family:Arial;padding:22px}
+body{
+ margin:0;background:#080b14;color:#e8efff;
+ font-family:Arial;padding:20px
+}
 header{text-align:center;padding:25px 0}
-h1{font-size:48px;letter-spacing:7px;color:#8585ff}
+h1{font-size:42px;letter-spacing:6px;color:#8585ff}
 header p{color:#35df91;letter-spacing:3px}
-.card{background:#111a2b;border:1px solid #283752;border-radius:14px;padding:20px;margin:18px 0}
+.card{
+ background:#111a2b;border:1px solid #283752;
+ border-radius:14px;padding:20px;margin:18px 0
+}
 h2{color:#8585ff}
-input{width:100%;padding:14px;margin:10px 0;border-radius:8px;border:0}
-button{background:#5555dc;color:white;border:0;border-radius:9px;padding:14px;font-size:16px}
+input{
+ width:100%;padding:14px;margin:10px 0;
+ border-radius:8px;border:0
+}
+button{
+ background:#5555dc;color:white;border:0;
+ border-radius:9px;padding:13px;
+ font-size:15px;cursor:pointer;margin:5px
+}
 .muted{color:#aab7ce}
-.device{padding:12px;border-bottom:1px solid #283752}
+.device{
+ padding:15px;margin:12px 0;
+ border:1px solid #283752;border-radius:10px;
+ overflow-wrap:anywhere
+}
+.device p{color:#aab7ce;font-size:14px}
+.hidden{display:none}
 </style>
 </head>
 <body>
@@ -26,26 +45,30 @@ button{background:#5555dc;color:white;border:0;border-radius:9px;padding:14px;fo
 <p>DEVICE CONNECT</p>
 </header>
 
-<div class="card">
-<h2>Device Dashboard</h2>
-<p class="muted">Authorized device submissions</p>
-<div id="devices">No submissions displayed yet.</div>
+<div class="card" id="loginBox">
+<h2>Admin Login</h2>
+<p class="muted">تسجيل دخول مدير لوحة التحكم</p>
+
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="password" type="password" placeholder="كلمة المرور">
+
+<button onclick="login()">تسجيل الدخول</button>
+<p id="loginStatus" class="muted"></p>
 </div>
 
+<div class="hidden" id="dashboard">
+
 <div class="card">
-<h2>Device Information Sharing</h2>
-<p>Share basic browser information with your consent.</p>
+<h2>Device Dashboard</h2>
+<p class="muted">الأجهزة التي وافقت على مشاركة بياناتها</p>
 
-<input id="deviceName" maxlength="50" placeholder="Device name">
+<button onclick="loadDevices()">تحديث البيانات</button>
+<button onclick="logout()">تسجيل الخروج</button>
 
-<label>
-<input type="checkbox" id="consent" style="width:auto">
-I agree to share basic browser information.
-</label>
+<p id="deviceStatus" class="muted"></p>
+<div id="devices"></div>
+</div>
 
-<br><br>
-<button onclick="shareInfo()">Share information</button>
-<p id="status" class="muted"></p>
 </div>
 
 <script>
@@ -55,52 +78,121 @@ const SUPABASE_URL =
 const SUPABASE_KEY =
 "sb_publishable_HUz8fPnXnYOEtf8GHrfMxw_pOs8JRGA";
 
-async function shareInfo(){
+let accessToken = null;
 
- const name=document.getElementById("deviceName").value.trim();
- const consent=document.getElementById("consent").checked;
- const status=document.getElementById("status");
+async function login(){
 
- if(!name || !consent){
-  status.textContent="Name and consent are required.";
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const status=document.getElementById("loginStatus");
+
+ if(!email || !password){
+  status.textContent="أدخل البريد وكلمة المرور.";
   return;
  }
 
- const data={
-  device_name:name,
-  browser:navigator.userAgent,
-  language:navigator.language,
-  screen_size:screen.width+" x "+screen.height,
-  timezone:Intl.DateTimeFormat().resolvedOptions().timeZone
- };
-
- status.textContent="Sending information...";
+ status.textContent="جاري تسجيل الدخول...";
 
  try{
   const response=await fetch(
-   SUPABASE_URL+"/rest/v1/devices",
+   SUPABASE_URL+"/auth/v1/token?grant_type=password",
    {
     method:"POST",
     headers:{
      "Content-Type":"application/json",
-     "apikey":SUPABASE_KEY,
-     "Authorization":"Bearer "+SUPABASE_KEY,
-     "Prefer":"return=minimal"
+     "apikey":SUPABASE_KEY
     },
-    body:JSON.stringify(data)
+    body:JSON.stringify({email,password})
    }
   );
 
+  const result=await response.json();
+
   if(!response.ok){
-   throw new Error("Database request failed: "+response.status);
+   throw new Error(result.msg || result.message || "فشل تسجيل الدخول");
   }
 
-  status.textContent="Information submitted successfully.";
+  accessToken=result.access_token;
+
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+
+  document.getElementById("password").value="";
+  await loadDevices();
 
  }catch(error){
-  status.textContent="Error: "+error.message;
+  status.textContent="خطأ: "+error.message;
  }
 }
+
+async function loadDevices(){
+
+ const status=document.getElementById("deviceStatus");
+ const container=document.getElementById("devices");
+
+ status.textContent="جاري تحميل الأجهزة...";
+ container.innerHTML="";
+
+ try{
+  const response=await fetch(
+   SUPABASE_URL+
+   "/rest/v1/devices?select=id,device_name,browser,language,screen_size,timezone,created_at&order=created_at.desc",
+   {
+    headers:{
+     "apikey":SUPABASE_KEY,
+     "Authorization":"Bearer "+accessToken
+    }
+   }
+  );
+
+  const result=await response.json();
+
+  if(!response.ok){
+   throw new Error(result.message || "تعذر تحميل البيانات");
+  }
+
+  if(result.length===0){
+   container.textContent="لا توجد أجهزة مسجلة حتى الآن.";
+  }
+
+  result.forEach(device=>{
+
+   const card=document.createElement("div");
+   card.className="device";
+
+   const fields=[
+    ["اسم الجهاز",device.device_name],
+    ["المتصفح",device.browser],
+    ["اللغة",device.language],
+    ["حجم الشاشة",device.screen_size],
+    ["المنطقة الزمنية",device.timezone],
+    ["تاريخ التسجيل",device.created_at]
+   ];
+
+   fields.forEach(([label,value])=>{
+    const p=document.createElement("p");
+    p.textContent=label+": "+(value || "غير متاح");
+    card.appendChild(p);
+   });
+
+   container.appendChild(card);
+  });
+
+  status.textContent="عدد الأجهزة المسجلة: "+result.length;
+
+ }catch(error){
+  status.textContent="خطأ: "+error.message;
+ }
+}
+
+function logout(){
+ accessToken=null;
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("loginBox").classList.remove("hidden");
+ document.getElementById("loginStatus").textContent="تم تسجيل الخروج.";
+ document.getElementById("devices").innerHTML="";
+}
 </script>
+
 </body>
 </html>
