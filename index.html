@@ -79,6 +79,7 @@ const SUPABASE_KEY =
 "sb_publishable_HUz8fPnXnYOEtf8GHrfMxw_pOs8JRGA";
 
 let accessToken = null;
+let refreshTimer = null;
 
 async function login(){
 
@@ -119,7 +120,8 @@ async function login(){
 
   document.getElementById("password").value="";
   await loadDevices();
-
+clearInterval(refreshTimer);
+refreshTimer = setInterval(loadDevices, 10000);
  }catch(error){
   status.textContent="خطأ: "+error.message;
  }
@@ -186,6 +188,8 @@ async function loadDevices(){
 }
 
 function logout(){
+ clearInterval(refreshTimer);
+refreshTimer = null;
  accessToken=null;
  document.getElementById("dashboard").classList.add("hidden");
  document.getElementById("loginBox").classList.remove("hidden");
