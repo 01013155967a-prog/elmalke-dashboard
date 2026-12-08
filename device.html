@@ -1,0 +1,280 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ELMALKE | DARK SYSTEM</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ min-height:100vh;
+ background:#080000;
+ color:#fff;
+ font-family:Arial,sans-serif;
+ padding:20px;
+ overflow-x:hidden;
+ position:relative;
+}
+
+body:before{
+ content:"010101 101010 010011 110101 010101 101010 010101";
+ position:fixed;
+ inset:0;
+ color:#ff0000;
+ opacity:.09;
+ font-family:monospace;
+ font-size:24px;
+ line-height:2;
+ word-spacing:15px;
+ pointer-events:none;
+ z-index:-1;
+ animation:binary 12s linear infinite;
+}
+
+@keyframes binary{
+ from{transform:translateY(-100px)}
+ to{transform:translateY(100px)}
+}
+
+header{
+ text-align:center;
+ padding:35px 0;
+}
+
+h1{
+ color:#ff1717;
+ font-size:45px;
+ letter-spacing:7px;
+ text-shadow:0 0 10px red,0 0 30px #a00000;
+ margin:10px;
+}
+
+.subtitle{
+ color:#ff5555;
+ letter-spacing:5px;
+ font-family:monospace;
+}
+
+.skulls{
+ text-align:center;
+ font-size:32px;
+ letter-spacing:15px;
+ margin:20px 0;
+}
+
+.card{
+ max-width:480px;
+ margin:20px auto;
+ padding:25px;
+ background:rgba(20,0,0,.94);
+ border:1px solid #a00000;
+ border-radius:12px;
+ box-shadow:0 0 20px #510000;
+}
+
+h2{
+ color:#ff2424;
+ text-align:center;
+ text-shadow:0 0 10px red;
+}
+
+p{
+ color:#d7baba;
+ line-height:1.8;
+}
+
+input:not([type=checkbox]){
+ width:100%;
+ padding:15px;
+ margin:12px 0;
+ background:#100000;
+ border:1px solid #8c0000;
+ border-radius:7px;
+ color:white;
+ outline:none;
+}
+
+input:focus{
+ border-color:red;
+ box-shadow:0 0 12px red;
+}
+
+label{
+ display:flex;
+ align-items:flex-start;
+ gap:10px;
+ color:#ddd;
+ line-height:1.8;
+ margin:20px 0;
+}
+
+label input{
+ accent-color:red;
+ margin-top:5px;
+}
+
+button{
+ width:100%;
+ padding:15px;
+ background:#a00000;
+ color:white;
+ border:1px solid red;
+ border-radius:7px;
+ font-size:16px;
+ cursor:pointer;
+ box-shadow:0 0 15px #650000;
+}
+
+button:hover{
+ background:#e00000;
+ box-shadow:0 0 25px red;
+}
+
+#status{
+ color:#ff4444;
+ text-align:center;
+}
+
+.footer{
+ text-align:center;
+ color:#7b3333;
+ font-family:monospace;
+ font-size:12px;
+ margin-top:30px;
+}
+
+.binary{
+ color:#a00000;
+ text-align:center;
+ font-family:monospace;
+ letter-spacing:5px;
+ margin:20px 0;
+ opacity:.7;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="skulls">💀 ☠ 💀</div>
+<h1>ELMALKE</h1>
+<p class="subtitle">DARK SYSTEM // DEVICE CONNECT</p>
+</header>
+
+<div class="binary">
+01001000 01000001 01000011 01001011
+</div>
+
+<div class="card">
+
+<h2>☠ DEVICE CONNECTION ☠</h2>
+
+<p>
+أهلاً بك في نظام ELMALKE.
+أدخل اسم الجهاز واقرأ الموافقة قبل مشاركة البيانات.
+</p>
+
+<input
+ id="deviceName"
+ maxlength="50"
+ placeholder="DEVICE NAME..."
+>
+
+<label>
+<input type="checkbox" id="consent">
+<span>
+أوافق على إرسال اسم الجهاز ومعلومات المتصفح
+واللغة وحجم الشاشة والمنطقة الزمنية إلى لوحة ELMALKE.
+</span>
+</label>
+
+<button onclick="sendDevice()">
+INITIALIZE CONNECTION
+</button>
+
+<p id="status"></p>
+
+</div>
+
+<div class="skulls">💀 ☠ 💀</div>
+
+<div class="binary">
+101010 010101 110010 101010
+</div>
+
+<div class="footer">
+ELMALKE SYSTEMS © 2026
+<br>
+AUTHORIZED CONSENT CONNECTION
+</div>
+
+<script>
+const SUPABASE_URL =
+"https://keljotiehuuymxmpzklx.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_HUz8fPnXnYOEtf8GHrfMxw_pOs8JRGA";
+
+async function sendDevice(){
+
+ const name=document.getElementById("deviceName").value.trim();
+ const consent=document.getElementById("consent").checked;
+ const status=document.getElementById("status");
+
+ if(!name){
+  status.textContent="ERROR: ENTER DEVICE NAME";
+  return;
+ }
+
+ if(!consent){
+  status.textContent="ERROR: CONSENT REQUIRED";
+  return;
+ }
+
+ status.textContent="CONNECTING...";
+
+ const data={
+  device_name:name,
+  browser:navigator.userAgent,
+  language:navigator.language,
+  screen_size:screen.width+" x "+screen.height,
+  timezone:Intl.DateTimeFormat().resolvedOptions().timeZone
+ };
+
+ try{
+  const response=await fetch(
+   SUPABASE_URL+"/rest/v1/devices",
+   {
+    method:"POST",
+    headers:{
+     "Content-Type":"application/json",
+     "apikey":SUPABASE_KEY,
+     "Prefer":"return=minimal"
+    },
+    body:JSON.stringify(data)
+   }
+  );
+
+  if(!response.ok){
+   throw new Error("CONNECTION FAILED");
+  }
+
+  status.textContent="✓ DEVICE REGISTERED SUCCESSFULLY";
+
+  document.getElementById("deviceName").disabled=true;
+  document.getElementById("consent").disabled=true;
+
+ }catch(error){
+  status.textContent="ERROR: "+error.message;
+ }
+}
+</script>
+
+</body>
+</html>
